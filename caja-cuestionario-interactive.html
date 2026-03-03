@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caja Cuestionario</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+  color: #333;
+}
+.container {
+  max-width: 700px;
+  margin: 0 auto;
+}
+.header {
+  text-align: center;
+  color: #fff;
+  padding: 30px 20px;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+.header .meta {
+  font-size: 14px;
+  opacity: 0.9;
+}
+.progress-bar {
+  background: rgba(255,255,255,0.3);
+  border-radius: 10px;
+  height: 8px;
+  margin: 20px 0;
+  overflow: hidden;
+}
+.progress-fill {
+  background: #fff;
+  height: 100%;
+  width: 0%;
+  transition: width 0.4s ease;
+  border-radius: 10px;
+}
+.question {
+  background: #fff;
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  display: none;
+}
+.question.active { display: block; }
+.q-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: #888;
+}
+.q-number { font-weight: 600; color: #667eea; }
+.q-text {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 25px;
+  color: #222;
+}
+.options { display: flex; flex-direction: column; gap: 12px; }
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 2px solid #e8e8e8;
+  border-radius: 12px;
+  background: #fafafa;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  font-size: 15px;
+  width: 100%;
+}
+.option:hover:not(.disabled) {
+  border-color: #667eea;
+  background: #f5f3ff;
+}
+.option.selected {
+  border-color: #667eea;
+  background: #ede9fe;
+}
+.option.correct {
+  border-color: #22c55e;
+  background: #dcfce7;
+}
+.option.incorrect {
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+.option.disabled { cursor: default; opacity: 0.7; }
+.option.show-correct {
+  border-color: #22c55e;
+  background: #dcfce7;
+  opacity: 1;
+}
+.opt-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e8e8e8;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.option.selected .opt-label { background: #667eea; color: #fff; }
+.option.correct .opt-label { background: #22c55e; color: #fff; }
+.option.incorrect .opt-label { background: #ef4444; color: #fff; }
+.opt-text { padding-top: 5px; line-height: 1.5; }
+.feedback {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.feedback.correct { background: #dcfce7; color: #166534; }
+.feedback.incorrect { background: #fee2e2; color: #991b1b; }
+.feedback strong { display: block; margin-bottom: 6px; font-size: 15px; }
+.next-btn {
+  margin-top: 20px;
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.next-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+.hidden { display: none !important; }
+.results {
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  display: none;
+}
+.results.active { display: block; }
+.results h2 { font-size: 28px; margin-bottom: 10px; color: #333; }
+.results .score { font-size: 64px; font-weight: 700; color: #667eea; margin: 20px 0; }
+.results .score-text { font-size: 18px; color: #666; margin-bottom: 30px; }
+.restart-btn {
+  padding: 14px 40px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Math CSS */
+.math, .math-block { font-family: "Times New Roman", Times, serif; font-style: italic; }
+.math-block { display: block; text-align: center; margin: 10px 0; font-size: 110%; }
+.frac { 
+  display: inline-flex; 
+  flex-direction: column; 
+  align-items: center; 
+  vertical-align: middle; 
+  margin: 0 3px;
+  font-size: 0.9em;
+}
+.frac-num { 
+  border-bottom: 1px solid currentColor; 
+  padding: 0 4px 2px; 
+  line-height: 1.2;
+}
+.frac-den { 
+  padding: 2px 4px 0; 
+  line-height: 1.2;
+}
+.sqrt { white-space: nowrap; }
+.sqrt-content { 
+  border-top: 1px solid currentColor; 
+  padding: 0 3px;
+  margin-left: 2px;
+}
+sup, sub { font-size: 0.75em; }
+sup { vertical-align: super; }
+sub { vertical-align: sub; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>Caja Cuestionario</h1>
+    <div class="meta">10 questions</div>
+    <div class="progress-bar"><div class="progress-fill"></div></div>
+  </div>
+  
+  <div id="quiz-container">
+    
+        <div class="question" data-index="0">
+          <div class="q-header">
+            <span class="q-number">Question 1</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">¿Cuál es la función principal de un Manual de Procedimientos de Caja dentro de una organización?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="La velocidad no debe priorizarse sobre la exactitud, ya que esto compromete la seguridad financiera del negocio.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Incrementar la velocidad de cobro sin importar los errores.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="El manual busca que todos los cajeros actúen bajo el mismo criterio, garantizando seguridad y uniformidad en la gestión.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Estandarizar los procesos para minimizar la subjetividad y los errores operativos.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="La autonomía total en procesos financieros genera incertidumbre y riesgos de pérdida de dinero.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Permitir que cada cajero decida el mejor método según su experiencia.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Aunque el manual guía al empleado, la supervisión sigue siendo necesaria para la firma de actas y resolución de conflictos.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Sustituir la necesidad de supervisión directa en todos los turnos.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="1">
+          <div class="q-header">
+            <span class="q-number">Question 2</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">Según la normativa del SRI en Ecuador, ¿cuál es la situación actual de la facturación electrónica para los negocios?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="La emisión es obligatoria por ley independientemente de la voluntad del cliente.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Es opcional si el cliente no solicita el comprobante.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="La transición hacia lo digital es un requisito legal vigente que busca mayor control tributario en el país.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Es obligatoria para la mayoría de los negocios desde el año 2024.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="No existe un monto mínimo tan elevado para la obligatoriedad de la factura electrónica en el contexto general.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Solo se requiere para transacciones que superen los <span class="math">\</span>200.00$.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Las notas de venta físicas tienen usos muy específicos y no reemplazan la obligatoriedad general de la factura electrónica.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Ha sido reemplazada totalmente por el uso de notas de venta físicas.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="2">
+          <div class="q-header">
+            <span class="q-number">Question 3</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">¿Cuál es la fórmula técnica correcta para realizar el cuadre de caja al final del turno?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="El fondo inicial debe sumarse, no restarse, ya que es dinero que estaba presente desde el comienzo.">
+          <span class="opt-label">A</span>
+          <span class="opt-text"><span class="math">(textVentas Totales - textFondo Inicial) + textEgresos = textSaldo Final</span></span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Esta fórmula integra todo el dinero que entró y resta las salidas autorizadas para determinar el valor que debe estar físicamente en caja.">
+          <span class="opt-label">B</span>
+          <span class="opt-text"><span class="math">(textFondo Inicial + textVentas Totales) - textEgresos = textSaldo Final</span></span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="Esta opción ignora el fondo inicial, lo que resultaría en un descuadre constante.">
+          <span class="opt-label">C</span>
+          <span class="opt-text"><span class="math">textVentas Totales + textEgresos = textSaldo Final</span></span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Las ventas deben aumentar el saldo de la caja, no disminuirlo.">
+          <span class="opt-label">D</span>
+          <span class="opt-text"><span class="math">textFondo Inicial - textVentas Totales = textSaldo Final</span></span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="3">
+          <div class="q-header">
+            <span class="q-number">Question 4</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">Durante un momento de alta presión con filas largas, ¿cuál es la utilidad de la técnica de 'Mano sobre el billete'?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="Guardar el dinero demasiado rápido antes de dar el vuelto es precisamente lo que causa reclamos por confusión de billetes.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Acelerar el proceso de guardado del dinero en la gaveta.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Mantener el billete a la vista impide que el cliente alegue haber entregado una denominación mayor una vez que el dinero ya entró a la gaveta.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Evitar reclamos del cliente sobre la denominación del billete entregado hasta dar el vuelto.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="La técnica no es estética, es un mecanismo de seguridad y precisión operativa.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Demostrar al cliente que el cajero tiene mucha agilidad manual.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="El objetivo es la transparencia con el cliente actual, no ocultar la transacción.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Ocultar el billete de otros clientes por razones de seguridad.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="4">
+          <div class="q-header">
+            <span class="q-number">Question 5</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">Si un reporte de ventas indica <span class="math">\</span>500.00<span class="math"> y físicamente hay </span>\<span class="math">500.00</span>, pero un voucher de tarjeta no tiene firma, ¿cuál es la conclusión técnica?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="El cuadre operativo requiere que todos los documentos de respaldo cumplan las normas del manual, no solo que el dinero coincida.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">La caja está perfectamente cuadrada tanto matemática como operativamente.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="false" data-rationale="Matemáticamente el dinero coincide; el problema es de índole documental y administrativo.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Existe un descuadre matemático de <span class="math">\</span>50.00$.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="true" data-rationale="Aunque los números coincidan, la falta de firma genera un riesgo de contracargo bancario y viola el estándar del manual.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">La caja está cuadrada matemáticamente, pero tiene un incumplimiento operativo.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="El registro del sistema es solo una parte; sin el respaldo físico firmado, la empresa puede perder el dinero en un reclamo bancario.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">No hay ningún problema porque el sistema ya registró la venta.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="5">
+          <div class="q-header">
+            <span class="q-number">Question 6</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">¿Cuál es la forma correcta de organizar los billetes en la gaveta de dinero según el estándar de excelencia?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="La falta de dirección uniforme dificulta el conteo rápido y la verificación de autenticidad.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Agrupados por color sin importar la dirección de la cara.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Esta estandarización facilita el conteo, la identificación de denominaciones y proyecta profesionalismo.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Todos los billetes con la cara hacia arriba y en la misma dirección.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="Mezclar denominaciones es la causa principal de errores en la entrega de vueltos y descuadres.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Mezclados por denominación para evitar que sean robados fácilmente.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Doblar los billetes ralentiza el proceso de validación y conteo durante el arqueo.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Doblados por la mitad para ahorrar espacio en los compartimentos.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="6">
+          <div class="q-header">
+            <span class="q-number">Question 7</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">Al recibir un billete de alta denominación en Ecuador, ¿cuáles son las tres técnicas básicas de validación física?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="Estas no son técnicas estandarizadas ni confiables para detectar billetes falsos modernos.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Oler el papel, medir el tamaño y comparar el peso.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Estas tres acciones permiten verificar las seguridades más críticas del papel moneda antes de aceptarlo.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Al tacto (textura), al trasluz (marca de agua) y al inclinar (cambio de color de tinta).</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="Estas pruebas pueden dañar billetes legítimos y no son procedimientos profesionales de caja.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Sumergir en agua, frotar contra papel blanco y usar un imán.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="El número de serie no se valida en tiempo real en internet y el peso no es una medida estándar para el cajero.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Verificar el número de serie en internet y pesar el billete.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="7">
+          <div class="q-header">
+            <span class="q-number">Question 8</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">En el contexto legal y laboral, ¿cuál es la diferencia clave entre ser 'dueño' y ser 'custodio' del dinero de la caja?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="Usar dinero ajeno, aunque se devuelva, es una falta grave que puede tener consecuencias legales.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">No hay diferencia; el cajero puede usar el dinero si lo devuelve luego.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="El cajero no posee el capital, pero tiene la obligación legal de protegerlo y documentar cada movimiento con exactitud.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">El dueño tiene la propiedad, mientras que el custodio es responsable de su cuidado y registro.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="El custodio responde por cualquier diferencia, ya sea por robo, error en el vuelto o falta de registro.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">El custodio solo responde por el dinero si hay un robo con violencia.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Precisamente el rol del cajero es operar el flujo monetario de la empresa bajo responsabilidad delegada.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">El dueño es el único que puede tocar el dinero durante el turno.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="8">
+          <div class="q-header">
+            <span class="q-number">Question 9</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">¿Qué consecuencia genera un 'sobrante' de dinero al final del día si el cajero aceptó no entregar centavos a un cliente con prisa?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="Contablemente los sobrantes son señales de procesos de cobro defectuosos, no de ganancias deseadas.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Es un beneficio extra para la empresa que se registra como utilidad.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Cualquier diferencia, sea a favor o en contra, demuestra que el cajero no siguió el procedimiento exacto de cobro.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Indica una falta de precisión y una violación a la estandarización del manual.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="La eficiencia en caja se mide por la exactitud del arqueo ($0.00$ de diferencia), no por acumular dinero extra.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Demuestra que el cajero es muy eficiente ahorrando dinero.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="Los sobrantes pueden ocultar errores mayores o malas prácticas de atención al cliente.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">No tiene importancia siempre que no falte dinero del fondo inicial.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+        <div class="question" data-index="9">
+          <div class="q-header">
+            <span class="q-number">Question 10</span>
+            <span class="q-of">of 10</span>
+          </div>
+          <div class="q-text">Ante un billete que no supera las validaciones de seguridad, ¿cuál es la conducta profesional recomendada?</div>
+          <div class="options">
+        <button class="option" data-label="A" data-correct="false" data-rationale="Esto genera un conflicto innecesario y puede ser una acusación falsa si el cliente actuó de buena fe.">
+          <span class="opt-label">A</span>
+          <span class="opt-text">Acusar directamente al cliente de intentar pagar con dinero falso.</span>
+        </button>
+      
+        <button class="option" data-label="B" data-correct="true" data-rationale="Esta frase evita ofender al cliente y traslada la responsabilidad al cumplimiento de los protocolos de seguridad.">
+          <span class="opt-label">B</span>
+          <span class="opt-text">Solicitar amablemente otro medio de pago mencionando que el sistema requiere validaciones físicas.</span>
+        </button>
+      
+        <button class="option" data-label="C" data-correct="false" data-rationale="Aceptar dinero dudoso es una negligencia que resultará en un faltante de caja para el empleado.">
+          <span class="opt-label">C</span>
+          <span class="opt-text">Aceptar el billete para no perder la venta y reportarlo después.</span>
+        </button>
+      
+        <button class="option" data-label="D" data-correct="false" data-rationale="La primera instancia debe ser el diálogo profesional y la solicitud de un cambio de billete o tarjeta.">
+          <span class="opt-label">D</span>
+          <span class="opt-text">Llamar a la policía inmediatamente antes de hablar con el cliente.</span>
+        </button>
+      </div>
+          <div class="feedback hidden"></div>
+          <button class="next-btn hidden">Next Question →</button>
+        </div>
+      
+  </div>
+  
+  <div class="results" id="results">
+    <h2>Quiz Complete!</h2>
+    <div class="score" id="score">0%</div>
+    <div class="score-text" id="score-text">You got 0 out of 10 correct</div>
+    <button class="restart-btn" onclick="restart()">Try Again</button>
+  </div>
+</div>
+
+<script>
+const quizData = [{"question":"¿Cuál es la función principal de un Manual de Procedimientos de Caja dentro de una organización?","options":[{"label":"A","text":"Incrementar la velocidad de cobro sin importar los errores.","isCorrect":false,"rationale":"La velocidad no debe priorizarse sobre la exactitud, ya que esto compromete la seguridad financiera del negocio."},{"label":"B","text":"Estandarizar los procesos para minimizar la subjetividad y los errores operativos.","isCorrect":true,"rationale":"El manual busca que todos los cajeros actúen bajo el mismo criterio, garantizando seguridad y uniformidad en la gestión."},{"label":"C","text":"Permitir que cada cajero decida el mejor método según su experiencia.","isCorrect":false,"rationale":"La autonomía total en procesos financieros genera incertidumbre y riesgos de pérdida de dinero."},{"label":"D","text":"Sustituir la necesidad de supervisión directa en todos los turnos.","isCorrect":false,"rationale":"Aunque el manual guía al empleado, la supervisión sigue siendo necesaria para la firma de actas y resolución de conflictos."}]},{"question":"Según la normativa del SRI en Ecuador, ¿cuál es la situación actual de la facturación electrónica para los negocios?","options":[{"label":"A","text":"Es opcional si el cliente no solicita el comprobante.","isCorrect":false,"rationale":"La emisión es obligatoria por ley independientemente de la voluntad del cliente."},{"label":"B","text":"Es obligatoria para la mayoría de los negocios desde el año 2024.","isCorrect":true,"rationale":"La transición hacia lo digital es un requisito legal vigente que busca mayor control tributario en el país."},{"label":"C","text":"Solo se requiere para transacciones que superen los $\\$200.00$.","isCorrect":false,"rationale":"No existe un monto mínimo tan elevado para la obligatoriedad de la factura electrónica en el contexto general."},{"label":"D","text":"Ha sido reemplazada totalmente por el uso de notas de venta físicas.","isCorrect":false,"rationale":"Las notas de venta físicas tienen usos muy específicos y no reemplazan la obligatoriedad general de la factura electrónica."}]},{"question":"¿Cuál es la fórmula técnica correcta para realizar el cuadre de caja al final del turno?","options":[{"label":"A","text":"$(\\text{Ventas Totales} - \\text{Fondo Inicial}) + \\text{Egresos} = \\text{Saldo Final}$","isCorrect":false,"rationale":"El fondo inicial debe sumarse, no restarse, ya que es dinero que estaba presente desde el comienzo."},{"label":"B","text":"$(\\text{Fondo Inicial} + \\text{Ventas Totales}) - \\text{Egresos} = \\text{Saldo Final}$","isCorrect":true,"rationale":"Esta fórmula integra todo el dinero que entró y resta las salidas autorizadas para determinar el valor que debe estar físicamente en caja."},{"label":"C","text":"$\\text{Ventas Totales} + \\text{Egresos} = \\text{Saldo Final}$","isCorrect":false,"rationale":"Esta opción ignora el fondo inicial, lo que resultaría en un descuadre constante."},{"label":"D","text":"$\\text{Fondo Inicial} - \\text{Ventas Totales} = \\text{Saldo Final}$","isCorrect":false,"rationale":"Las ventas deben aumentar el saldo de la caja, no disminuirlo."}]},{"question":"Durante un momento de alta presión con filas largas, ¿cuál es la utilidad de la técnica de 'Mano sobre el billete'?","options":[{"label":"A","text":"Acelerar el proceso de guardado del dinero en la gaveta.","isCorrect":false,"rationale":"Guardar el dinero demasiado rápido antes de dar el vuelto es precisamente lo que causa reclamos por confusión de billetes."},{"label":"B","text":"Evitar reclamos del cliente sobre la denominación del billete entregado hasta dar el vuelto.","isCorrect":true,"rationale":"Mantener el billete a la vista impide que el cliente alegue haber entregado una denominación mayor una vez que el dinero ya entró a la gaveta."},{"label":"C","text":"Demostrar al cliente que el cajero tiene mucha agilidad manual.","isCorrect":false,"rationale":"La técnica no es estética, es un mecanismo de seguridad y precisión operativa."},{"label":"D","text":"Ocultar el billete de otros clientes por razones de seguridad.","isCorrect":false,"rationale":"El objetivo es la transparencia con el cliente actual, no ocultar la transacción."}]},{"question":"Si un reporte de ventas indica $\\$500.00$ y físicamente hay $\\$500.00$, pero un voucher de tarjeta no tiene firma, ¿cuál es la conclusión técnica?","options":[{"label":"A","text":"La caja está perfectamente cuadrada tanto matemática como operativamente.","isCorrect":false,"rationale":"El cuadre operativo requiere que todos los documentos de respaldo cumplan las normas del manual, no solo que el dinero coincida."},{"label":"B","text":"Existe un descuadre matemático de $\\$50.00$.","isCorrect":false,"rationale":"Matemáticamente el dinero coincide; el problema es de índole documental y administrativo."},{"label":"C","text":"La caja está cuadrada matemáticamente, pero tiene un incumplimiento operativo.","isCorrect":true,"rationale":"Aunque los números coincidan, la falta de firma genera un riesgo de contracargo bancario y viola el estándar del manual."},{"label":"D","text":"No hay ningún problema porque el sistema ya registró la venta.","isCorrect":false,"rationale":"El registro del sistema es solo una parte; sin el respaldo físico firmado, la empresa puede perder el dinero en un reclamo bancario."}]},{"question":"¿Cuál es la forma correcta de organizar los billetes en la gaveta de dinero según el estándar de excelencia?","options":[{"label":"A","text":"Agrupados por color sin importar la dirección de la cara.","isCorrect":false,"rationale":"La falta de dirección uniforme dificulta el conteo rápido y la verificación de autenticidad."},{"label":"B","text":"Todos los billetes con la cara hacia arriba y en la misma dirección.","isCorrect":true,"rationale":"Esta estandarización facilita el conteo, la identificación de denominaciones y proyecta profesionalismo."},{"label":"C","text":"Mezclados por denominación para evitar que sean robados fácilmente.","isCorrect":false,"rationale":"Mezclar denominaciones es la causa principal de errores en la entrega de vueltos y descuadres."},{"label":"D","text":"Doblados por la mitad para ahorrar espacio en los compartimentos.","isCorrect":false,"rationale":"Doblar los billetes ralentiza el proceso de validación y conteo durante el arqueo."}]},{"question":"Al recibir un billete de alta denominación en Ecuador, ¿cuáles son las tres técnicas básicas de validación física?","options":[{"label":"A","text":"Oler el papel, medir el tamaño y comparar el peso.","isCorrect":false,"rationale":"Estas no son técnicas estandarizadas ni confiables para detectar billetes falsos modernos."},{"label":"B","text":"Al tacto (textura), al trasluz (marca de agua) y al inclinar (cambio de color de tinta).","isCorrect":true,"rationale":"Estas tres acciones permiten verificar las seguridades más críticas del papel moneda antes de aceptarlo."},{"label":"C","text":"Sumergir en agua, frotar contra papel blanco y usar un imán.","isCorrect":false,"rationale":"Estas pruebas pueden dañar billetes legítimos y no son procedimientos profesionales de caja."},{"label":"D","text":"Verificar el número de serie en internet y pesar el billete.","isCorrect":false,"rationale":"El número de serie no se valida en tiempo real en internet y el peso no es una medida estándar para el cajero."}]},{"question":"En el contexto legal y laboral, ¿cuál es la diferencia clave entre ser 'dueño' y ser 'custodio' del dinero de la caja?","options":[{"label":"A","text":"No hay diferencia; el cajero puede usar el dinero si lo devuelve luego.","isCorrect":false,"rationale":"Usar dinero ajeno, aunque se devuelva, es una falta grave que puede tener consecuencias legales."},{"label":"B","text":"El dueño tiene la propiedad, mientras que el custodio es responsable de su cuidado y registro.","isCorrect":true,"rationale":"El cajero no posee el capital, pero tiene la obligación legal de protegerlo y documentar cada movimiento con exactitud."},{"label":"C","text":"El custodio solo responde por el dinero si hay un robo con violencia.","isCorrect":false,"rationale":"El custodio responde por cualquier diferencia, ya sea por robo, error en el vuelto o falta de registro."},{"label":"D","text":"El dueño es el único que puede tocar el dinero durante el turno.","isCorrect":false,"rationale":"Precisamente el rol del cajero es operar el flujo monetario de la empresa bajo responsabilidad delegada."}]},{"question":"¿Qué consecuencia genera un 'sobrante' de dinero al final del día si el cajero aceptó no entregar centavos a un cliente con prisa?","options":[{"label":"A","text":"Es un beneficio extra para la empresa que se registra como utilidad.","isCorrect":false,"rationale":"Contablemente los sobrantes son señales de procesos de cobro defectuosos, no de ganancias deseadas."},{"label":"B","text":"Indica una falta de precisión y una violación a la estandarización del manual.","isCorrect":true,"rationale":"Cualquier diferencia, sea a favor o en contra, demuestra que el cajero no siguió el procedimiento exacto de cobro."},{"label":"C","text":"Demuestra que el cajero es muy eficiente ahorrando dinero.","isCorrect":false,"rationale":"La eficiencia en caja se mide por la exactitud del arqueo ($0.00$ de diferencia), no por acumular dinero extra."},{"label":"D","text":"No tiene importancia siempre que no falte dinero del fondo inicial.","isCorrect":false,"rationale":"Los sobrantes pueden ocultar errores mayores o malas prácticas de atención al cliente."}]},{"question":"Ante un billete que no supera las validaciones de seguridad, ¿cuál es la conducta profesional recomendada?","options":[{"label":"A","text":"Acusar directamente al cliente de intentar pagar con dinero falso.","isCorrect":false,"rationale":"Esto genera un conflicto innecesario y puede ser una acusación falsa si el cliente actuó de buena fe."},{"label":"B","text":"Solicitar amablemente otro medio de pago mencionando que el sistema requiere validaciones físicas.","isCorrect":true,"rationale":"Esta frase evita ofender al cliente y traslada la responsabilidad al cumplimiento de los protocolos de seguridad."},{"label":"C","text":"Aceptar el billete para no perder la venta y reportarlo después.","isCorrect":false,"rationale":"Aceptar dinero dudoso es una negligencia que resultará en un faltante de caja para el empleado."},{"label":"D","text":"Llamar a la policía inmediatamente antes de hablar con el cliente.","isCorrect":false,"rationale":"La primera instancia debe ser el diálogo profesional y la solicitud de un cambio de billete o tarjeta."}]}];
+let currentQ = 0;
+let correctCount = 0;
+let answered = false;
+
+function init() {
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === 0);
+  });
+  updateProgress();
+  
+  document.querySelectorAll('.option').forEach(opt => {
+    opt.addEventListener('click', () => selectOption(opt));
+  });
+  
+  document.querySelectorAll('.next-btn').forEach(btn => {
+    btn.addEventListener('click', nextQuestion);
+  });
+}
+
+function selectOption(opt) {
+  if (answered) return;
+  answered = true;
+  
+  const q = opt.closest('.question');
+  const options = q.querySelectorAll('.option');
+  const feedback = q.querySelector('.feedback');
+  const nextBtn = q.querySelector('.next-btn');
+  const isCorrect = opt.dataset.correct === 'true';
+  const rationale = opt.dataset.rationale;
+  
+  options.forEach(o => {
+    o.classList.add('disabled');
+    if (o.dataset.correct === 'true') o.classList.add('show-correct');
+  });
+  
+  opt.classList.add('selected');
+  opt.classList.add(isCorrect ? 'correct' : 'incorrect');
+  
+  if (isCorrect) {
+    correctCount++;
+    feedback.className = 'feedback correct';
+    feedback.innerHTML = '<strong>✓ Correct!</strong>' + (rationale ? rationale : '');
+  } else {
+    feedback.className = 'feedback incorrect';
+    const correctOpt = [...options].find(o => o.dataset.correct === 'true');
+    const correctRationale = correctOpt ? correctOpt.dataset.rationale : '';
+    feedback.innerHTML = '<strong>✗ Incorrect</strong>' + (correctRationale ? correctRationale : '');
+  }
+  
+  nextBtn.classList.remove('hidden');
+  if (currentQ === quizData.length - 1) {
+    nextBtn.textContent = 'See Results';
+  }
+}
+
+function nextQuestion() {
+  answered = false;
+  currentQ++;
+  
+  if (currentQ >= quizData.length) {
+    showResults();
+    return;
+  }
+  
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === currentQ);
+  });
+  updateProgress();
+}
+
+function updateProgress() {
+  const pct = ((currentQ) / quizData.length) * 100;
+  document.querySelector('.progress-fill').style.width = pct + '%';
+}
+
+function showResults() {
+  document.querySelectorAll('.question').forEach(q => q.classList.remove('active'));
+  const results = document.getElementById('results');
+  results.classList.add('active');
+  
+  const pct = Math.round((correctCount / quizData.length) * 100);
+  document.getElementById('score').textContent = pct + '%';
+  document.getElementById('score-text').textContent = 'You got ' + correctCount + ' out of ' + quizData.length + ' correct';
+  
+  document.querySelector('.progress-fill').style.width = '100%';
+}
+
+function restart() {
+  currentQ = 0;
+  correctCount = 0;
+  answered = false;
+  
+  document.getElementById('results').classList.remove('active');
+  
+  document.querySelectorAll('.question').forEach((q, i) => {
+    q.classList.toggle('active', i === 0);
+    q.querySelectorAll('.option').forEach(o => {
+      o.classList.remove('selected', 'correct', 'incorrect', 'disabled', 'show-correct');
+    });
+    q.querySelector('.feedback').className = 'feedback hidden';
+    q.querySelector('.next-btn').classList.add('hidden');
+    q.querySelector('.next-btn').textContent = 'Next Question →';
+  });
+  
+  updateProgress();
+}
+
+init();
+</script>
+</body>
+</html>
